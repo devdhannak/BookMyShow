@@ -1,3 +1,26 @@
+server:
+  port: 8085
 spring:
   application:
     name: payment-service
+
+  datasource:
+    url: jdbc:mysql://localhost/payment_db?createDatabaseIfNotExist=true
+    username: root
+    password: Admin@123
+    driver-class-name: com.mysql.cj.jdbc.driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+payment:
+  key-id:
+  key-secret:
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

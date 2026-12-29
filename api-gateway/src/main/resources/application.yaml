@@ -1,3 +1,48 @@
 spring:
   application:
     name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configuration:
+              '[/**]':
+                allowedOrigin:
+                  - "http://localhost:5173"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders: "*"
+            routes:
+              - id: user-service
+                uri: http://localhost:8081
+                predicates:
+                  - Path=/api/v1/movies/**
+
+              - id: movie-service
+                uri: http://localhost:8082
+                predicates:
+                    - Path=/api/v1/movies/**
+
+              - id: seat-service
+                uri: http://localhost:8083
+                predicates:
+                  - Path=/api/v1/seats/**
+
+              - id: booking-service
+                uri: http://localhost:8084
+                predicates:
+                  - Path=/api/v1/bookings/**
+
+              - id: ai-service
+                uri: http://localhost:8086
+                predicates:
+                  - Path=/api/v1/ai/**
+
+jwt:
+  secret:

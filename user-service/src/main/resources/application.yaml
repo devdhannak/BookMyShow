@@ -25,3 +25,9 @@ server:
 jwt:
   secret:
   expiration-ms:
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
