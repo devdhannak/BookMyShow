@@ -12,110 +12,32 @@ import java.util.Map;
 public class NotificationService {
 
     @KafkaListener(topics = "user.registered")
-    public void consumeUserRegistered(
-            @Payload Map<String,Object> payload){
-
-        try {
-            String userId = String.valueOf(payload.get("userId"));
-            String name = (String) payload.get("name");
-            String email = (String) payload.get("email");
-
-            sendNotification(
-                    userId,
-                    "Welcome to BookMyShow",
-                    String.format("Welcome %s! Your account has been successfully registered. Email: %s",
-                           name,email)
-
-            );
-
-        } catch (Exception e) {
-            log.error("Error processing user registration event: {}",e.getMessage(),e);
-        }
+    public void consumeUserRegistered(@Payload Map<String, Object> event) {
+        sendNotification(value(event, "userId"), "Welcome to BookMyShow",
+                String.format("Welcome %s! Your account has been successfully registered. Email: %s",
+                        value(event, "name"), value(event, "email")));
     }
 
     @KafkaListener(topics = "booking.confirmed")
-    public void consumeBookingConfirmed(
-            @Payload Map<String,Object> payload){
-
-        try {
-            String userId = String.valueOf(payload.get("userId"));
-            String bookingId = String.valueOf(payload.get("bookingId"));
-            String movieTitle = (String) payload.get("movieTitle");
-            String theatreName = (String)  payload.get("theatreName");
-            String seats = (String) payload.get("seats");
-            String amount = (String) payload.get("amount");
-
-            sendNotification(userId,
-                    "Booking Confirmed",
-                    String.format(
-                            "Your booking for %s at %s is confirmed. Seats: %s. Amount: %s Booking Id: %s",
-                            movieTitle,theatreName,seats,amount,bookingId
-                    )
-            );
-
-        } catch (Exception e) {
-            log.error("Error processing booking confirmation event: {}",e.getMessage());
-        }
+    public void consumeBookingConfirmed(@Payload Map<String, Object> event) {
+        sendNotification(value(event, "userId"), "Booking Confirmed",
+                String.format("Your booking for %s at %s is confirmed. Seats: %s. Amount: %s Booking Id: %s",
+                        value(event, "movieTitle"), value(event, "theatreName"),
+                        value(event, "seats"), value(event, "amount"), value(event, "bookingId")));
     }
 
     @KafkaListener(topics = "booking.failed")
-    public void consumeBookingFailed(
-            @Payload Map<String,Object> payload){
-
-        try {
-            String userId = String.valueOf(payload.get("userId"));
-            String bookingId = String.valueOf(payload.get("bookingId"));
-            String movieTitle = (String) payload.get("movieTitle");
-            String reason = (String)  payload.get("reason");
-
-            sendNotification(userId,
-                    "Booking Failed",
-                    String.format(
-                            "Your booking for %s could not be completed - Reason: %s. Booking Id: %s",
-                            movieTitle,reason,bookingId
-                    )
-            );
-
-        } catch (Exception e) {
-            log.error("Error processing booking failure event: {}",e.getMessage());
-        }
-    }
-    private void sendNotification(String userId,String title,String message){
-
-        log.info("---------------------------------------");
-        log.info("To User: {}",userId);
-        log.info("Title: {}",title);
-        log.info("Message: {}",message);
-        log.info("---------------------------------------");
+    public void consumeBookingFailed(@Payload Map<String, Object> event) {
+        sendNotification(value(event, "userId"), "Booking Failed",
+                String.format("Your booking for %s could not be completed - Reason: %s. Booking Id: %s",
+                        value(event, "movieTitle"), value(event, "reason"), value(event, "bookingId")));
     }
 
+    private String value(Map<String, Object> event, String key) {
+        return String.valueOf(event.get(key));
+    }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    private void sendNotification(String userId, String title, String message) {
+        log.info("To User: {} | Title: {} | Message: {}", userId, title, message);
+    }
 }

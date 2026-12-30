@@ -6,7 +6,7 @@ spring:
     name: seat-service
 
   datasource:
-    url: jdbc:mysql://localhost/seat_db?createDatabaseIfNotExists=true
+    url: jdbc:mysql://localhost/seat_db?createDatabaseIfNotExist=true
     username: root
     password: Admin@123
     driver-class-name: com.mysql.cj.jdbc.Driver

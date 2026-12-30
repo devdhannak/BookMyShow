@@ -67,9 +67,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
         try {
             Claims claims = Jwts.parser()
-                    .setSigningKey(key)
+                    .verifyWith(key)
                     .build()
-                    .parseClaimsJws(token)
+                    .parseSignedClaims(token)
                     .getPayload();
 
 
@@ -100,9 +100,10 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         if(path.startsWith("/api/v1/users/register") || path.startsWith("/api/v1/users/login")){
             return true;
         }
-        if(HttpMethod.GET.equals(method) && path
-                .startsWith("/api/v1/movies") || path.startsWith("/api/v1/seats/show")
-        ) return true;
+        if (HttpMethod.GET.equals(method)
+                && (path.startsWith("/api/v1/movies") || path.startsWith("/api/v1/seats/show"))) {
+            return true;
+        }
 
         return false;
     }

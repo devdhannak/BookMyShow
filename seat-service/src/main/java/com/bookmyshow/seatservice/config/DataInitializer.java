@@ -19,25 +19,31 @@ public class DataInitializer implements CommandLineRunner {
     private static final int SHOWS = 6;
     private static final String ROWS = "ABCDEFGH";
     private static final int SEATS_PER_ROW = 10;
+
     private final SeatRepository seatRepository;
 
     @Override
-    public void run(String... args) throws Exception {
+    public void run(String... args) {
 
-        for (long showId = 1; showId <= showId; showId++){
-            if(seatRepository.countByShowId(showId) > 0) continue;
+        for (long showId = 1; showId <= SHOWS; showId++) {   // fixed: SHOWS
+            if (seatRepository.countByShowId(showId) > 0) {
+                continue;   // already seeded
+            }
+
             List<Seat> seats = new ArrayList<>();
 
-            for (char row: ROWS.toCharArray()){
-                for (int n = 1; n <=SEATS_PER_ROW; n++){
-                    seats.add(Seat.builder().showId(showId).seatNumber(""+row+n)
+            for (char row : ROWS.toCharArray()) {
+                for (int n = 1; n <= SEATS_PER_ROW; n++) {
+                    seats.add(Seat.builder()
+                            .showId(showId)
+                            .seatNumber("" + row + n)
                             .status(SeatStatus.AVAILABLE)
                             .build());
                 }
             }
-            seatRepository.saveAll(seats);
-            log.info("Seeded {} seats for show {}", seats.size(),showId);
-        }
 
+            seatRepository.saveAll(seats);
+            log.info("Seeded {} seats for show {}", seats.size(), showId);
+        }
     }
 }

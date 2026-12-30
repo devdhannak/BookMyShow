@@ -15,6 +15,7 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 
@@ -66,27 +67,31 @@ public class PaymentService {
     }
 
     public PaymentDtos.VerifyResponse verify(PaymentDtos.VerifyRequest request){
+        if (!StringUtils.hasText(request.getPaymentId()) || !StringUtils.hasText(request.getSignature())) {
+            return new PaymentDtos.VerifyResponse(false);
+        }
+
         Payment payment = paymentRepository.findByBookingId(request.getBookingId())
                 .orElseThrow(()-> new ApiException(HttpStatus.NOT_FOUND,"Payment not found."));
 
         if(payment.getStatus() == PaymentStatus.SUCCESS){
-            return new PaymentDtos.VerifyResponse(true);
+            return new PaymentDtos.VerifyResponse(request.getPaymentId().equals(payment.getPaymentId()));
         }
         boolean valid;
         try {
-            // Signature = HMA_SHA256
             JSONObject object = new JSONObject();
             object.put("razorpay_order_id",payment.getOrderId());
-            object.put("razorpay_payment_id",payment.getPaymentId());
+            object.put("razorpay_payment_id",request.getPaymentId());
             object.put("razorpay_signature",request.getSignature());
 
             valid = Utils.verifyPaymentSignature(object,keySecret);
-        } catch (Exception e) {
-            valid = false;
-            log.info("Razorpay verification failed.");
+        } catch (RazorpayException e) {
+            log.warn("Razorpay verification could not run for booking {}", request.getBookingId());
             throw new ApiException(HttpStatus.BAD_GATEWAY,"Payment verification failed.");
         }
-        payment.setPaymentId(request.getPaymentId());
+        if (valid) {
+            payment.setPaymentId(request.getPaymentId());
+        }
         payment.setStatus(valid ? PaymentStatus.SUCCESS : PaymentStatus.FAILED);
         paymentRepository.save(payment);
         log.info("Payment for booking {} verified {}",request.getBookingId(),valid);

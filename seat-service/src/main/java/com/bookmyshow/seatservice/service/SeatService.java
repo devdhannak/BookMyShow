@@ -52,9 +52,9 @@ public class SeatService {
 
     public void  holdSeats(SeatRequest request){
         validateSeatNumbers(request);
-        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(request.getShowId(),request.getSeatNumber());
+        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(request.getShowId(),request.getSeatNumbers());
 
-        if(seats.size() != request.getSeatNumber().size()){
+        if(seats.size() != request.getSeatNumbers().size()){
             throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid seat numbers.");
         }
 
@@ -64,7 +64,7 @@ public class SeatService {
                 });
 
         List<String> locked = new ArrayList<>();
-        for (String seatNumber: request.getSeatNumber()){
+        for (String seatNumber: request.getSeatNumbers()){
             if(seatLockService.tryLock(request.getShowId(),seatNumber,request.getUserId())){
                 locked.add(seatNumber);
             }else {
@@ -79,15 +79,15 @@ public class SeatService {
 
     public void  confirmSeats(SeatRequest request){
         validateSeatNumbers(request);
-        for (String seatNumber: request.getSeatNumber()){
+        for (String seatNumber: request.getSeatNumbers()){
             if(!seatLockService.isOwner(request.getShowId(),seatNumber,request.getUserId())){
                 throw new ApiException(HttpStatus.CONFLICT,"Hold expired for seat "+seatNumber);
             }
         }
 
-        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(request.getShowId(),request.getSeatNumber());
+        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(request.getShowId(),request.getSeatNumbers());
 
-        if(seats.size() != request.getSeatNumber().size()){
+        if(seats.size() != request.getSeatNumbers().size()){
             throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid seat numbers.");
         }
         for (Seat seat:seats){
@@ -101,7 +101,7 @@ public class SeatService {
         seatRepository.saveAllAndFlush(seats);
 
         // Publishe inside the transection
-        request.getSeatNumber().forEach(
+        request.getSeatNumbers().forEach(
                 s-> eventPublisher.publishEvent(new SeatChangedEvent(request.getShowId(),s,"BOOKED"))
         );
 
@@ -110,7 +110,7 @@ public class SeatService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                request.getSeatNumber().forEach(seatNumber-> {
+                request.getSeatNumbers().forEach(seatNumber-> {
                     try {
                         seatLockService.release(request.getShowId(),seatNumber,request.getUserId());
                     } catch (Exception e) {
@@ -119,7 +119,7 @@ public class SeatService {
                 });
             }
         });
-        log.info("Seats {} booked for show {} by user {} ",request.getSeatNumber(),request.getShowId(),request.getUserId());
+        log.info("Seats {} booked for show {} by user {} ",request.getSeatNumbers(),request.getShowId(),request.getUserId());
 
 
     }
@@ -127,9 +127,9 @@ public class SeatService {
     public void releaseSeats(SeatRequest request){
         validateSeatNumbers(request);
 
-        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(request.getShowId(),request.getSeatNumber());
+        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(request.getShowId(),request.getSeatNumbers());
 
-        if(seats.size() != request.getSeatNumber().size()){
+        if(seats.size() != request.getSeatNumbers().size()){
             throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid seat numbers.");
         }
 
@@ -144,13 +144,13 @@ public class SeatService {
                 eventPublisher.publishEvent(new SeatChangedEvent(request.getShowId(),seat.getSeatNumber(),"AVAILABLE"));
             }
         }
-        log.info("Processed released request for seats {} in show {} ",request.getSeatNumber(),request.getShowId());
+        log.info("Processed released request for seats {} in show {} ",request.getSeatNumbers(),request.getShowId());
 
     }
 
     private void validateSeatNumbers(SeatRequest request){
-        Set<String> uniquesSeatNumbers = new HashSet<>(request.getSeatNumber());
-        if(uniquesSeatNumbers.size() != request.getSeatNumber().size()){
+        Set<String> uniquesSeatNumbers = new HashSet<>(request.getSeatNumbers());
+        if(uniquesSeatNumbers.size() != request.getSeatNumbers().size()){
             throw new ApiException(HttpStatus.BAD_REQUEST,"Duplicate seat numbers are not allowed.");
         }
     }

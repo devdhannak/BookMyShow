@@ -3,27 +3,28 @@ spring:
     name: movie-service
 
   datasource:
-    url: jdbc:mysql://localhost/movie_db?createDatabaseIfNotExist=true
+    url: jdbc:mysql://localhost:3306/movie_db?createDatabaseIfNotExist=true
     username: root
-    password: Admin@123
-    driver-class-name: com.mysql.cj.jdbc.driver
+    password: "Admin@123"        # quotes needed: YAML values can't start with @
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
-    jpa:
-      hibernate:
-        ddl-auto: update
-      show-sql: true
+  jpa:                      # directly under spring
+    hibernate:
+      ddl-auto: update
+    show-sql: true
 
   data:
     redis:
       host: localhost
       port: 6379
+
   cache:
     type: redis
     redis:
-      time-to-live: 600000 #10 minutes
+      time-to-live: 600000  # 10 minutes
 
-  server:
-    port: 8082
+server:                     # top level, no indentation
+  port: 8082
 
 management:
   endpoints:

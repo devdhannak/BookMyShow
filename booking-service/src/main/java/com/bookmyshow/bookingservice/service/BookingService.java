@@ -70,7 +70,7 @@ public class BookingService {
 
         }
 
-        booking.setPaymentId(orderResponse.getOrderId());
+        booking.setPaymentOrderId(orderResponse.getOrderId());
         bookingRepository.save(booking);
 
         BookingResponse response = mapToBookingResponse(booking);

@@ -8,7 +8,7 @@ spring:
     url: jdbc:mysql://localhost/payment_db?createDatabaseIfNotExist=true
     username: root
     password: Admin@123
-    driver-class-name: com.mysql.cj.jdbc.driver
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
@@ -16,8 +16,8 @@ spring:
     show-sql: true
 
 payment:
-  key-id:
-  key-secret:
+  key-id: ${RAZOR_KEY:}
+  key-secret: ${RAZOR_SECRET:}
 
 management:
   endpoints:

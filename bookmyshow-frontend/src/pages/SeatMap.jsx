@@ -1,111 +1,123 @@
 import { useCallback, useEffect, useState } from "react";
-import api, { errorMessage, getUser } from "../api";
+import api, { errorMessage, getUser } from "../api.js";
 import { useNavigate, useParams } from "react-router-dom";
+import { formatTime } from "../formatTime.js";
+import { payForBooking } from "../payment.js";
 
 export default function SeatMap() {
-  const [showId] = useParams();
+  const { showId } = useParams();
   const [show, setShow] = useState(null);
   const [seats, setSeats] = useState([]);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState([]);
   const [busy, setBusy] = useState(false);
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   const loadSeats = useCallback(() => {
-    api
-      .get(`/api/v1/seats/show/${showId}`)
-      .then((r) => setSeats(r.data))
-      .catch((e) => setError(errorMessage(e)));
+    return api
+      .get(`/api/v1/seats/${showId}`)
+      .then((response) => setSeats(response.data))
+      .catch((requestError) => setError(errorMessage(requestError)));
   }, [showId]);
 
-  useEffect(()=>{
-    api.get(`/api/v1/movies/${showId}`)
-    .then((r) => setShow(r.data))
-    .catch((e) => setError(errorMessage(e)));
+  useEffect(() => {
+    api.get(`/api/v1/movies/show/${showId}`)
+      .then((response) => setShow(response.data))
+      .catch((requestError) => setError(errorMessage(requestError)));
     loadSeats();
+    const timer = setInterval(loadSeats, 5000);
+    return () => clearInterval(timer);
+  }, [showId, loadSeats]);
 
-    // Simple pooling every 5 sec you see other users holds appear/expire
-    const timer = setInterval(loadSeats,5000)
-    return ()=> clearInterval(timer)
+  const rows = seats.reduce((grouped, seat) => {
+    const row = seat.seatNumber.charAt(0);
+    (grouped[row] ||= []).push(seat);
+    return grouped;
+  }, {});
 
-  },[showId,loadSeats()])
+  const toggle = (seat) => {
+    if (seat.status !== "AVAILABLE") return;
+    setSelected((current) => current.includes(seat.seatNumber)
+      ? current.filter((number) => number !== seat.seatNumber)
+      : current.length >= 10 ? current : [...current, seat.seatNumber]);
+  };
 
-  // group & Rows "A1....A10" "B1...B10"
-
-  const rows = seats.reduce((acc,s)=>{
-    const row = s.seatNumber.chatAt(0)
-    (acc[row] = acc[row] || []).push(s)
-    return acc;
-  })
-
-  const toggle = (seat)=>{
-    if(seat.status !== 'AVAILABLE') return;
-    setSelected((curr)=> curr.includes(seat.seatNumber) ? 
-    curr.filter((n)=> n!== seat.seatNumber)
-    : curr.length >= 10 ? curr: [...curr,seat.seatNumber])
-  }
-
-  const book = async()=>{
-    if(!getUser()) return navigate('/login')
-    setBusy(true)
-    setError('');
-
+  const book = async () => {
+    if (!getUser()) return navigate("/login");
+    setBusy(true);
+    setError("");
     try {
-        const {data:booking} = await api.post(`/api.bookings`,{showId: Number(showId),seatNumber: selected})
-        const result = await payForBooking(booking)
-        navigate('/bookigns', {state: {message:`Bookings ${result.bookingId}: ${result.status}`}})
-    } catch (error) {
-        setError(errorMessage(error))
-        setSelected([])
-        loadSeats();
-    }finally{
-        setBusy(false)
+      const { data: booking } = await api.post("/api/v1/bookings", {
+        showId: Number(showId),
+        seatNumbers: selected,
+      });
+      const result = await payForBooking(booking);
+      navigate("/bookings", {
+        state: { message: `Booking ${result.bookingId}: ${result.status}` },
+      });
+    } catch (requestError) {
+      setError(errorMessage(requestError));
+      setSelected([]);
+      loadSeats();
+    } finally {
+      setBusy(false);
     }
-  }
+  };
 
-  const total = show ? selected.length * Number(show.price) : 0
-
+  const total = show ? selected.length * Number(show.price) : 0;
 
   return (
-    <>
+    <section className="seat-page">
       {show && (
-        <div className="show-head">
-          <h2>{show.movieTitle}</h2>
-          <p className="muted">
-            {show.theatreName}, {show.city}, {fortmatTime(show.showTime)},{" "}
-            {show.price} seats
-          </p>
+        <div className="page-heading">
+          <p className="eyebrow">{show.theatreName}{show.city ? ` · ${show.city}` : ""}</p>
+          <h1>{show.movieTitle}</h1>
+          <p>{formatTime(show.showTime)} · ₹{Number(show.price).toLocaleString("en-IN")} per seat</p>
         </div>
       )}
-      <div className="screen">SCREEN THIS WAY</div>
-      <div>
+      <div className="seat-legend" aria-label="Seat availability legend">
+        <span className="legend-item"><span className="legend-box" /> Available</span>
+        <span className="legend-item"><span className="legend-box selected" /> Selected</span>
+        <span className="legend-item"><span className="legend-box booked" /> Unavailable</span>
+      </div>
+      <div className="screen-wrap"><div className="screen">SCREEN THIS WAY</div></div>
+      <div className="seat-map" aria-label="Select your seats">
         {Object.entries(rows).map(([row, list]) => (
-          <div key={row} className="seat row">
+          <div key={row} className="seat-row">
             <span className="row-label">{row}</span>
-            {list.map((s) => (
-              <button
-                key={s.seatNumber}
-                className={`seat ${s.status.toLowerCase()}  ${selected.include(s.seatNumber) ? "selected" : ""} }`}
-                onClick={() => toggle(s)}
-                title={`${s.seatNumber} - ${s.status}`}
-              >
-                {s.seatNumber.slice(1)}
-              </button>
-            ))}
+            {list.map((seat) => {
+              const isSelected = selected.includes(seat.seatNumber);
+              const unavailable = seat.status !== "AVAILABLE";
+              return (
+                <button
+                  key={seat.seatNumber}
+                  type="button"
+                  className={`seat ${unavailable ? "booked" : "available"}${isSelected ? " selected" : ""}`}
+                  onClick={() => toggle(seat)}
+                  disabled={unavailable}
+                  aria-pressed={isSelected}
+                  aria-label={`${seat.seatNumber}, ${isSelected ? "selected" : seat.status.toLowerCase()}`}
+                  title={`${seat.seatNumber} · ${seat.status}`}
+                >
+                  {seat.seatNumber.slice(1)}
+                </button>
+              );
+            })}
           </div>
         ))}
       </div>
-      {error && <p className="error center">{error}</p>}
+      {error && <p className="notice error center" role="alert">{error}</p>}
       {selected.length > 0 && (
         <div className="checkout">
-          <span>
-            {selected.join(",")} - <strong>INR{total}</strong>
-          </span>
+          <div className="checkout-summary">
+            <strong>₹{total.toLocaleString("en-IN")}</strong>
+            <span>{selected.length} seat{selected.length === 1 ? "" : "s"} · {selected.join(", ")}</span>
+          </div>
           <button className="btn" disabled={busy} onClick={book}>
-            {busy ? "Processing..." : "Book & Pay"}
+            {busy ? "Processing…" : "Continue to payment"}
           </button>
         </div>
       )}
-    </>
+    </section>
   );
 }

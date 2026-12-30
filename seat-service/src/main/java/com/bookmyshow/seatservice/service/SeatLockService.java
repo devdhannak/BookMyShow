@@ -61,7 +61,7 @@ public class SeatLockService {
     }
 
     private static final DefaultRedisScript<Long> RELEASE_SCRIPT = new DefaultRedisScript<>(
-            "if redis.call('get', KEYS[1]) == ARVG[1] then return redis.call('del',KEYS[1]) else return 0 end",
+            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
             Long.class
     );
 

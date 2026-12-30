@@ -17,14 +17,13 @@ public interface ShowRepository extends JpaRepository<Show,Long> {
      * @return
      */
     @Query("""
-        SELECT s FROM 
-            Show s
-            JOIN FETCH s.movie s
-            JOIN FETCH s.theatre t
-            WHERE(:city IS NULL OR LOWER(t.city) = LOWER(:city)) 
-             AND (:genre IS NULL OR LOWER(m.genre) = LOWER(:genre))
-            ORDER BY s.showTIme
-    """)
+        SELECT s FROM Show s
+        JOIN FETCH s.movie m
+        JOIN FETCH s.theatre t
+        WHERE (:city IS NULL OR LOWER(t.city) = LOWER(:city))
+          AND (:genre IS NULL OR LOWER(m.genre) = LOWER(:genre))
+        ORDER BY s.showTime
+        """)
     List<Show> searchShows(@Param("city") String city, @Param("genre") String genre);
 
 }

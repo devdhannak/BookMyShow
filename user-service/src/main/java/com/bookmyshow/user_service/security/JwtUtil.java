@@ -14,13 +14,14 @@ import java.util.Date;
 public class JwtUtil {
 
     private final SecretKey key;
-    private final Long expirationMs;
+    private final Long expireationMs;
 
     public JwtUtil(@Value("${jwt.secret}") String secretKey,
                    @Value("${jwt.expiration-ms}") Long expirationMs){
 
         this.key = Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
-        this.expirationMs = expirationMs;
+        this.expireationMs = expirationMs;
+
 
     }
 

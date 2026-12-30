@@ -1,3 +1,6 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: api-gateway
@@ -7,42 +10,38 @@ spring:
       server:
         webflux:
           globalcors:
-            cors-configuration:
-              '[/**]':
-                allowedOrigin:
+            cors-configurations:          # plural
+              "[/**]":
+                allowedOrigins:           # plural
                   - "http://localhost:5173"
-                allowedMethods:
-                  - GET
-                  - POST
-                  - PUT
-                  - DELETE
-                  - OPTIONS
+                allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
                 allowedHeaders: "*"
-            routes:
-              - id: user-service
-                uri: http://localhost:8081
-                predicates:
-                  - Path=/api/v1/movies/**
 
-              - id: movie-service
-                uri: http://localhost:8082
-                predicates:
-                    - Path=/api/v1/movies/**
+          routes:                         # moved out of globalcors
+            - id: user-service
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/v1/users/**   # was movies
 
-              - id: seat-service
-                uri: http://localhost:8083
-                predicates:
-                  - Path=/api/v1/seats/**
+            - id: movie-service
+              uri: http://localhost:8082
+              predicates:
+                - Path=/api/v1/movies/**
 
-              - id: booking-service
-                uri: http://localhost:8084
-                predicates:
-                  - Path=/api/v1/bookings/**
+            - id: seat-service
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/v1/seats/**
 
-              - id: ai-service
-                uri: http://localhost:8086
-                predicates:
-                  - Path=/api/v1/ai/**
+            - id: booking-service
+              uri: http://localhost:8084
+              predicates:
+                - Path=/api/v1/bookings/**
+
+            - id: ai-service
+              uri: http://localhost:8087  # 8086 is notification-service
+              predicates:
+                - Path=/api/v1/ai/**
 
 jwt:
-  secret:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970

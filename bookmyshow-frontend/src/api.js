@@ -9,16 +9,17 @@ const api = axios.create({
 
 api.interceptors.request.use((config)=>{
     const token = localStorage.getItem('token')
-    if(token) config.Authorization = `Bearer ${token}`;
+    if(token) config.headers.Authorization = `Bearer ${token}`;
     return config;
 });
 
-export const errorMessage = (e)=> e.response.data?.error || e.errorMessage
+export const errorMessage = (e) =>
+    e.response?.data?.error || e.response?.data?.message || e.message || 'Something went wrong. Please try again.'
 
 export const getUser = ()=>{
     try {
         return JSON.parse(localStorage.getItem('user'));
-    } catch (error) {
+    } catch {
         return null;
     }
 }
