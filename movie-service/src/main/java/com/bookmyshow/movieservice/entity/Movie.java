@@ -3,6 +3,7 @@ package com.bookmyshow.movieservice.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -11,6 +12,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name="movies")
+@Builder
 public class Movie implements java.io.Serializable {
 
     @Id
